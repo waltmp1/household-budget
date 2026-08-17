@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Household Budget</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f5f7;color:#171717}
+header{padding:22px 18px 12px;background:white;position:sticky;top:0;z-index:2}h1{font-size:26px;margin:0 0 4px}h2{font-size:20px;margin:20px 0 10px}.sub{color:#666;font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #ddd;display:flex;z-index:3}nav button{flex:1;border:0;background:none;padding:10px 3px 12px;font-size:12px;color:#666}nav button.active{color:#111;font-weight:700}
+main{padding:10px 16px 90px;max-width:700px;margin:auto}.card{background:white;border-radius:16px;padding:16px;margin:10px 0;box-shadow:0 1px 4px #0000000d}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric b{display:block;font-size:24px;margin-top:5px}.metric span{color:#666;font-size:13px}
+button.primary{width:100%;padding:15px;border:0;border-radius:13px;background:#111;color:#fff;font-size:16px;font-weight:700}
+input,select{width:100%;padding:13px;border:1px solid #ddd;border-radius:11px;font-size:16px;background:white}label{display:block;font-size:13px;color:#666;margin:12px 0 6px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}.expense{padding:13px 0;border-bottom:1px solid #eee}.expense:last-child{border:0}.amount{font-weight:700}.pill{font-size:12px;background:#eee;padding:4px 8px;border-radius:20px}.bar{height:9px;background:#eee;border-radius:9px;overflow:hidden;margin-top:8px}.fill{height:100%;background:#222;border-radius:9px}.danger{color:#b00020;background:none;border:0}.hidden{display:none}.small{font-size:12px;color:#777}
+</style>
+</head>
+<body>
+<header><h1>Household Budget</h1><div class="sub" id="monthLabel"></div></header>
+<main id="app"></main>
+<nav>
+<button onclick="show('home')" id="n-home">🏠<br>Dashboard</button>
+<button onclick="show('add')" id="n-add">＋<br>Add</button>
+<button onclick="show('transactions')" id="n-transactions">🧾<br>Transactions</button>
+<button onclick="show('budget')" id="n-budget">🎯<br>Budget</button>
+</nav>
+<script>
+const cats=["Mortgage","Groceries","Restaurants","Utilities","Gas","Entertainment","Travel","Shopping","Healthcare","Other"];
+let data=JSON.parse(localStorage.getItem("hb_data")||"null")||{expenses:[],budgets:Object.fromEntries(cats.map(c=>[c,0]))};
+function save(){localStorage.setItem("hb_data",JSON.stringify(data))}
+function money(n){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n)}
+function monthKey(d){return d.slice(0,7)}
+function thisMonth(){let d=new Date();return d.toISOString().slice(0,7)}
+document.getElementById("monthLabel").textContent=new Date().toLocaleDateString("en-US",{month:"long",year:"numeric"});
+function expenses(){return data.expenses.filter(x=>monthKey(x.date)===thisMonth())}
+function show(page){
+document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));document.getElementById("n-"+page).classList.add("active");
+if(page==="home")home(); if(page==="add")add(); if(page==="transactions")transactions(); if(page==="budget")budget();
+}
+function home(){
+let ex=expenses(), total=ex.reduce((a,x)=>a+x.amount,0), budget=Object.values(data.budgets).reduce((a,x)=>a+Number(x||0),0);
+let by={};ex.forEach(x=>by[x.category]=(by[x.category]||0)+x.amount);
+let rows=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="expense"><div class="row"><span>${c}</span><b>${money(v)}</b></div></div>`).join("")||'<div class="small">No expenses yet.</div>';
+document.getElementById("app").innerHTML=`<div class="grid">
+<div class="card metric"><span>Spent this month</span><b>${money(total)}</b></div>
+<div class="card metric"><span>Budget</span><b>${budget?money(budget):"Not set"}</b></div></div>
+<div class="card"><div class="row"><h2 style="margin:0">Quick add</h2><button class="pill" onclick="show('add')">＋ Expense</button></div></div>
+<div class="card"><h2>Spending by category</h2>${rows}</div>
+<div class="card"><h2>Goal</h2><div class="small">Use this app for a few months to see where your money really goes. Then we can build a retirement spending plan around your actual numbers.</div></div>`;
+}
+function add(){
+let today=new Date().toISOString().slice(0,10);
+document.getElementById("app").innerHTML=`<div class="card"><h2 style="margin-top:0">Add Expense</h2>
+<label>Amount</label><input id="amt" inputmode="decimal" placeholder="$0.00">
+<label>Merchant / What did you buy?</label><input id="merchant" placeholder="e.g. Costco">
+<label>Category</label><select id="cat">${cats.map(c=>`<option>${c}</option>`).join("")}</select>
+<label>Who?</label><select id="who"><option>Me</option><option>Wife</option></select>
+<label>Date</label><input id="date" type="date" value="${today}">
+<label>Notes (optional)</label><input id="notes" placeholder="">
+<br><br><button class="primary" onclick="addExpense()">Add Expense</button></div>`;
+}
+function addExpense(){
+let amount=parseFloat(document.getElementById("amt").value.replace(/[$,]/g,""));
+if(!amount||amount<=0){alert("Enter an amount.");return}
+data.expenses.unshift({id:Date.now(),amount,merchant:document.getElementById("merchant").value||"Purchase",category:document.getElementById("cat").value,who:document.getElementById("who").value,date:document.getElementById("date").value,notes:document.getElementById("notes").value});
+save();show("transactions");
+}
+function transactions(){
+let ex=[...data.expenses].sort((a,b)=>b.date.localeCompare(a.date));
+let rows=ex.map(x=>`<div class="expense"><div class="row"><div><b>${x.merchant}</b><div class="small">${x.date} · ${x.category} · ${x.who}</div></div><span class="amount">${money(x.amount)}</span></div>${x.notes?`<div class="small">${x.notes}</div>`:""}<div style="text-align:right"><button class="danger" onclick="del(${x.id})">Delete</button></div></div>`).join("")||'<div class="small">No transactions yet.</div>';
+document.getElementById("app").innerHTML=`<div class="card"><h2 style="margin-top:0">Transactions</h2>${rows}</div>`;
+}
+function del(id){data.expenses=data.expenses.filter(x=>x.id!==id);save();transactions()}
+function budget(){
+let spend={};expenses().forEach(x=>spend[x.category]=(spend[x.category]||0)+x.amount);
+document.getElementById("app").innerHTML=`<div class="card"><h2 style="margin-top:0">Monthly Budget</h2><div class="small">Set a target for each category. Leave $0 for categories you don't want to budget yet.</div>${cats.map(c=>{let b=Number(data.budgets[c]||0),s=spend[c]||0,p=b?Math.min(100,s/b*100):0;return `<div style="margin:18px 0"><div class="row"><b>${c}</b><span>${money(s)} / ${b?money(b):"not set"}</span></div><input type="number" step="1" value="${b||""}" placeholder="Monthly budget" onchange="setBudget('${c}',this.value)"><div class="bar"><div class="fill" style="width:${p}%"></div></div></div>`}).join("")}</div>`;
+}
+function setBudget(c,v){data.budgets[c]=Number(v)||0;save();budget()}
+show("home");
+</script>
+</body></html>
