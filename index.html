@@ -1,81 +1,68 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Household Budget</title>
+<meta name="theme-color" content="#f5f5f7"><title>Household Budget</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f5f7;color:#171717}
-header{padding:22px 18px 12px;background:white;position:sticky;top:0;z-index:2}h1{font-size:26px;margin:0 0 4px}h2{font-size:20px;margin:20px 0 10px}.sub{color:#666;font-size:14px}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #ddd;display:flex;z-index:3}nav button{flex:1;border:0;background:none;padding:10px 3px 12px;font-size:12px;color:#666}nav button.active{color:#111;font-weight:700}
-main{padding:10px 16px 90px;max-width:700px;margin:auto}.card{background:white;border-radius:16px;padding:16px;margin:10px 0;box-shadow:0 1px 4px #0000000d}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric b{display:block;font-size:24px;margin-top:5px}.metric span{color:#666;font-size:13px}
+header{padding:22px 18px 12px;background:#fff;position:sticky;top:0;z-index:2}h1{font-size:26px;margin:0 0 4px}.sub,.small{color:#666;font-size:13px}
+main{padding:12px 16px 92px;max-width:720px;margin:auto}.card{background:#fff;border-radius:16px;padding:16px;margin:10px 0;box-shadow:0 1px 4px #0000000d}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric b{display:block;font-size:24px;margin-top:5px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #ddd;display:flex;z-index:3;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:10px 3px 12px;font-size:12px;color:#666}nav button.active{color:#111;font-weight:700}
+input,select{width:100%;padding:13px;border:1px solid #ddd;border-radius:11px;font-size:16px;background:#fff}label{display:block;font-size:13px;color:#666;margin:12px 0 6px}
 button.primary{width:100%;padding:15px;border:0;border-radius:13px;background:#111;color:#fff;font-size:16px;font-weight:700}
-input,select{width:100%;padding:13px;border:1px solid #ddd;border-radius:11px;font-size:16px;background:white}label{display:block;font-size:13px;color:#666;margin:12px 0 6px}
-.row{display:flex;justify-content:space-between;gap:10px;align-items:center}.expense{padding:13px 0;border-bottom:1px solid #eee}.expense:last-child{border:0}.amount{font-weight:700}.pill{font-size:12px;background:#eee;padding:4px 8px;border-radius:20px}.bar{height:9px;background:#eee;border-radius:9px;overflow:hidden;margin-top:8px}.fill{height:100%;background:#222;border-radius:9px}.danger{color:#b00020;background:none;border:0}.hidden{display:none}.small{font-size:12px;color:#777}
-</style>
-</head>
-<body>
-<header><h1>Household Budget</h1><div class="sub" id="monthLabel"></div></header>
-<main id="app"></main>
-<nav>
-<button onclick="show('home')" id="n-home">🏠<br>Dashboard</button>
-<button onclick="show('add')" id="n-add">＋<br>Add</button>
-<button onclick="show('transactions')" id="n-transactions">🧾<br>Transactions</button>
-<button onclick="show('budget')" id="n-budget">🎯<br>Budget</button>
-</nav>
+button.secondary{padding:10px 12px;border:1px solid #ddd;border-radius:10px;background:#fff}.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.expense{padding:13px 0;border-bottom:1px solid #eee}.expense:last-child{border:0}.pill{font-size:12px;background:#eee;padding:4px 8px;border-radius:20px}.danger{color:#b00020;background:none;border:0}
+.hidden{display:none}.notice{padding:12px;border-radius:12px;background:#f0f0f0;font-size:13px}.auth{max-width:480px;margin:40px auto}
+</style></head><body>
+<header><h1>Household Budget</h1><div class="sub" id="status">Shared household</div></header><main id="app"></main>
+<nav id="nav" class="hidden">
+<button onclick="show('home')" id="n-home">🏠<br>Dashboard</button><button onclick="show('add')" id="n-add">＋<br>Add</button>
+<button onclick="show('transactions')" id="n-transactions">🧾<br>Transactions</button><button onclick="show('household')" id="n-household">👫<br>Household</button></nav>
 <script>
+const SUPABASE_URL="https://xyuuyizlrvyxshmfthiv.supabase.co",SUPABASE_KEY="sb_publishable_7mAq3otQ143epuIwkexH0Q__aK_A92-";
+let sb=null,profile=null,household=null,currentPage="home";
 const cats=["Mortgage","Groceries","Restaurants","Utilities","Gas","Entertainment","Travel","Shopping","Healthcare","Other"];
-let data=JSON.parse(localStorage.getItem("hb_data")||"null")||{expenses:[],budgets:Object.fromEntries(cats.map(c=>[c,0]))};
-function save(){localStorage.setItem("hb_data",JSON.stringify(data))}
-function money(n){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n)}
-function monthKey(d){return d.slice(0,7)}
-function thisMonth(){let d=new Date();return d.toISOString().slice(0,7)}
-document.getElementById("monthLabel").textContent=new Date().toLocaleDateString("en-US",{month:"long",year:"numeric"});
-function expenses(){return data.expenses.filter(x=>monthKey(x.date)===thisMonth())}
-function show(page){
-document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));document.getElementById("n-"+page).classList.add("active");
-if(page==="home")home(); if(page==="add")add(); if(page==="transactions")transactions(); if(page==="budget")budget();
-}
-function home(){
-let ex=expenses(), total=ex.reduce((a,x)=>a+x.amount,0), budget=Object.values(data.budgets).reduce((a,x)=>a+Number(x||0),0);
-let by={};ex.forEach(x=>by[x.category]=(by[x.category]||0)+x.amount);
-let rows=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="expense"><div class="row"><span>${c}</span><b>${money(v)}</b></div></div>`).join("")||'<div class="small">No expenses yet.</div>';
-document.getElementById("app").innerHTML=`<div class="grid">
-<div class="card metric"><span>Spent this month</span><b>${money(total)}</b></div>
-<div class="card metric"><span>Budget</span><b>${budget?money(budget):"Not set"}</b></div></div>
+function configured(){return !SUPABASE_URL.includes("PASTE_")&&!SUPABASE_KEY.includes("PASTE_")}
+function money(n){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n||0)}
+function monthKey(d){return d.slice(0,7)} function thisMonth(){return new Date().toISOString().slice(0,7)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+async function boot(){if(!configured()){loginScreen("Connect the included prototype to Supabase first. See README.txt and database.sql.");return}
+sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);const {data:{session}}=await sb.auth.getSession();
+sb.auth.onAuthStateChange((_e,s)=>s?loadUser():loginScreen());if(session)loadUser();else loginScreen()}
+function loginScreen(msg=""){document.getElementById("nav").classList.add("hidden");document.getElementById("app").innerHTML=`<div class="card auth"><h2>Household Budget</h2>${msg?`<div class="notice">${msg}</div>`:""}
+<label>Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+<br><br><button class="primary" onclick="signIn()">Sign In</button><br><br><button class="secondary" onclick="signUp()">Create Account</button>
+<p class="small">Each spouse has a separate login, while both accounts share the same household.</p></div>`}
+async function signIn(){const {error}=await sb.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)alert(error.message)}
+async function signUp(){if(password.value.length<6)return alert("Password must be at least 6 characters.");const {error}=await sb.auth.signUp({email:email.value.trim(),password:password.value});if(error)alert(error.message);else alert("Account created. Check your email if confirmation is enabled.")}
+async function loadUser(){const {data:{user}}=await sb.auth.getUser();const {data:p,error}=await sb.from("profiles").select("*").eq("id",user.id).single();if(error)return loginScreen("Account exists, but its household profile has not been created yet.");profile=p;
+const {data:h}=await sb.from("households").select("*").eq("id",p.household_id).single();household=h;document.getElementById("status").textContent=`${h.name} · ${p.display_name}`;
+document.getElementById("nav").classList.remove("hidden");show("home");subscribe()}
+async function show(page){currentPage=page;document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));document.getElementById("n-"+page).classList.add("active");
+if(page==="home")await home();if(page==="add")add();if(page==="transactions")await transactions();if(page==="household")await householdPage()}
+async function home(){const {data:ex,error}=await sb.from("expenses").select("*").eq("household_id",household.id).eq("month_key",thisMonth()).order("expense_date",{ascending:false});if(error)return fail(error);
+const total=(ex||[]).reduce((a,x)=>a+Number(x.amount),0),me=(ex||[]).filter(x=>x.person==="Me").reduce((a,x)=>a+Number(x.amount),0),wife=(ex||[]).filter(x=>x.person==="Wife").reduce((a,x)=>a+Number(x.amount),0);
+let by={};(ex||[]).forEach(x=>by[x.category]=(by[x.category]||0)+Number(x.amount));const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="expense"><div class="row"><span>${esc(c)}</span><b>${money(v)}</b></div></div>`).join("")||'<div class="small">No expenses this month.</div>';
+document.getElementById("app").innerHTML=`<div class="grid"><div class="card metric"><span>Combined</span><b>${money(total)}</b></div><div class="card metric"><span>Transactions</span><b>${(ex||[]).length}</b></div></div>
+<div class="grid"><div class="card metric"><span>Me</span><b>${money(me)}</b></div><div class="card metric"><span>Wife</span><b>${money(wife)}</b></div></div>
 <div class="card"><div class="row"><h2 style="margin:0">Quick add</h2><button class="pill" onclick="show('add')">＋ Expense</button></div></div>
-<div class="card"><h2>Spending by category</h2>${rows}</div>
-<div class="card"><h2>Goal</h2><div class="small">Use this app for a few months to see where your money really goes. Then we can build a retirement spending plan around your actual numbers.</div></div>`;
-}
-function add(){
-let today=new Date().toISOString().slice(0,10);
-document.getElementById("app").innerHTML=`<div class="card"><h2 style="margin-top:0">Add Expense</h2>
-<label>Amount</label><input id="amt" inputmode="decimal" placeholder="$0.00">
-<label>Merchant / What did you buy?</label><input id="merchant" placeholder="e.g. Costco">
-<label>Category</label><select id="cat">${cats.map(c=>`<option>${c}</option>`).join("")}</select>
-<label>Who?</label><select id="who"><option>Me</option><option>Wife</option></select>
-<label>Date</label><input id="date" type="date" value="${today}">
-<label>Notes (optional)</label><input id="notes" placeholder="">
-<br><br><button class="primary" onclick="addExpense()">Add Expense</button></div>`;
-}
-function addExpense(){
-let amount=parseFloat(document.getElementById("amt").value.replace(/[$,]/g,""));
-if(!amount||amount<=0){alert("Enter an amount.");return}
-data.expenses.unshift({id:Date.now(),amount,merchant:document.getElementById("merchant").value||"Purchase",category:document.getElementById("cat").value,who:document.getElementById("who").value,date:document.getElementById("date").value,notes:document.getElementById("notes").value});
-save();show("transactions");
-}
-function transactions(){
-let ex=[...data.expenses].sort((a,b)=>b.date.localeCompare(a.date));
-let rows=ex.map(x=>`<div class="expense"><div class="row"><div><b>${x.merchant}</b><div class="small">${x.date} · ${x.category} · ${x.who}</div></div><span class="amount">${money(x.amount)}</span></div>${x.notes?`<div class="small">${x.notes}</div>`:""}<div style="text-align:right"><button class="danger" onclick="del(${x.id})">Delete</button></div></div>`).join("")||'<div class="small">No transactions yet.</div>';
-document.getElementById("app").innerHTML=`<div class="card"><h2 style="margin-top:0">Transactions</h2>${rows}</div>`;
-}
-function del(id){data.expenses=data.expenses.filter(x=>x.id!==id);save();transactions()}
-function budget(){
-let spend={};expenses().forEach(x=>spend[x.category]=(spend[x.category]||0)+x.amount);
-document.getElementById("app").innerHTML=`<div class="card"><h2 style="margin-top:0">Monthly Budget</h2><div class="small">Set a target for each category. Leave $0 for categories you don't want to budget yet.</div>${cats.map(c=>{let b=Number(data.budgets[c]||0),s=spend[c]||0,p=b?Math.min(100,s/b*100):0;return `<div style="margin:18px 0"><div class="row"><b>${c}</b><span>${money(s)} / ${b?money(b):"not set"}</span></div><input type="number" step="1" value="${b||""}" placeholder="Monthly budget" onchange="setBudget('${c}',this.value)"><div class="bar"><div class="fill" style="width:${p}%"></div></div></div>`}).join("")}</div>`;
-}
-function setBudget(c,v){data.budgets[c]=Number(v)||0;save();budget()}
-show("home");
-</script>
-</body></html>
+<div class="card"><h2>Spending by category</h2>${rows}</div>`}
+function add(){const today=new Date().toISOString().slice(0,10);document.getElementById("app").innerHTML=`<div class="card"><h2 style="margin-top:0">Add Expense</h2>
+<label>Amount</label><input id="amt" inputmode="decimal" placeholder="$0.00"><label>Merchant / What did you buy?</label><input id="merchant" placeholder="e.g. Costco">
+<label>Category</label><select id="cat">${cats.map(c=>`<option>${c}</option>`).join("")}</select><label>Who paid?</label><select id="person"><option>Me</option><option>Wife</option></select>
+<label>Date</label><input id="date" type="date" value="${today}"><label>Notes</label><input id="notes" placeholder=""><br><br><button class="primary" onclick="addExpense()">Add Expense</button></div>`}
+async function addExpense(){const amount=parseFloat(amt.value.replace(/[$,]/g,""));if(!amount||amount<=0)return alert("Enter an amount.");const date=document.getElementById("date").value;
+const row={household_id:household.id,entered_by:profile.id,amount,merchant:merchant.value||"Purchase",category:cat.value,person:person.value,expense_date:date,month_key:monthKey(date),notes:notes.value||null};
+const {error}=await sb.from("expenses").insert(row);if(error)alert(error.message);else show("transactions")}
+async function transactions(){const {data:ex,error}=await sb.from("expenses").select("*").eq("household_id",household.id).order("expense_date",{ascending:false}).order("created_at",{ascending:false});if(error)return fail(error);
+const rows=(ex||[]).map(x=>`<div class="expense"><div class="row"><div><b>${esc(x.merchant)}</b><div class="small">${x.expense_date} · ${esc(x.category)} · <b>${esc(x.person)}</b></div></div><b>${money(x.amount)}</b></div>${x.notes?`<div class="small">${esc(x.notes)}</div>`:""}<div style="text-align:right"><button class="danger" onclick="del('${x.id}')">Delete</button></div></div>`).join("")||'<div class="small">No transactions yet.</div>';
+document.getElementById("app").innerHTML=`<div class="card"><h2 style="margin-top:0">Shared Transactions</h2><div class="notice">Both phones see the same transactions. The person field identifies who paid.</div>${rows}</div>`}
+async function del(id){if(!confirm("Delete this expense?"))return;const {error}=await sb.from("expenses").delete().eq("id",id);if(error)alert(error.message);else transactions()}
+async function householdPage(){const {data:m,error}=await sb.from("profiles").select("display_name,email").eq("household_id",household.id);if(error)return fail(error);
+document.getElementById("app").innerHTML=`<div class="card"><h2 style="margin-top:0">${esc(household.name)}</h2><p class="small">Household members</p>${(m||[]).map(x=>`<div class="expense"><b>${esc(x.display_name)}</b><div class="small">${esc(x.email||"")}</div></div>`).join("")}<br><button class="primary" onclick="signOut()">Sign Out</button></div>`}
+async function signOut(){await sb.auth.signOut()} function fail(e){document.getElementById("app").innerHTML=`<div class="card">${esc(e.message||e)}</div>`}
+function subscribe(){sb.channel("shared-expenses").on("postgres_changes",{event:"*",schema:"public",table:"expenses",filter:`household_id=eq.${household.id}`},()=>{if(currentPage==="home")home();if(currentPage==="transactions")transactions()}).subscribe()}
+boot();
+</script></body></html>
