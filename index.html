@@ -1,68 +1,146 @@
-<!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f5f5f7"><title>Household Budget</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#17202a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Household Budget</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f5f7;color:#171717}
-header{padding:22px 18px 12px;background:#fff;position:sticky;top:0;z-index:2}h1{font-size:26px;margin:0 0 4px}.sub,.small{color:#666;font-size:13px}
-main{padding:12px 16px 92px;max-width:720px;margin:auto}.card{background:#fff;border-radius:16px;padding:16px;margin:10px 0;box-shadow:0 1px 4px #0000000d}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric b{display:block;font-size:24px;margin-top:5px}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #ddd;display:flex;z-index:3;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;background:none;padding:10px 3px 12px;font-size:12px;color:#666}nav button.active{color:#111;font-weight:700}
-input,select{width:100%;padding:13px;border:1px solid #ddd;border-radius:11px;font-size:16px;background:#fff}label{display:block;font-size:13px;color:#666;margin:12px 0 6px}
-button.primary{width:100%;padding:15px;border:0;border-radius:13px;background:#111;color:#fff;font-size:16px;font-weight:700}
-button.secondary{padding:10px 12px;border:1px solid #ddd;border-radius:10px;background:#fff}.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.expense{padding:13px 0;border-bottom:1px solid #eee}.expense:last-child{border:0}.pill{font-size:12px;background:#eee;padding:4px 8px;border-radius:20px}.danger{color:#b00020;background:none;border:0}
-.hidden{display:none}.notice{padding:12px;border-radius:12px;background:#f0f0f0;font-size:13px}.auth{max-width:480px;margin:40px auto}
-</style></head><body>
-<header><h1>Household Budget</h1><div class="sub" id="status">Shared household</div></header><main id="app"></main>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#17202a;--muted:#667085;--line:#e5e7eb;--soft:#eef1f4;--bad:#a61b1b;--good:#176b3a}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:20px 18px 12px;background:rgba(255,255,255,.96);position:sticky;top:0;z-index:3;border-bottom:1px solid var(--line)}
+h1{font-size:25px;margin:0 0 3px}.sub,.small{color:var(--muted);font-size:13px}.tiny{font-size:11px;color:var(--muted)}
+main{padding:10px 14px 104px;max-width:780px;margin:auto}.card{background:var(--card);border-radius:18px;padding:16px;margin:10px 0;box-shadow:0 1px 4px #0000000b}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric b{display:block;font-size:22px;margin-top:5px}.metric span{font-size:12px;color:var(--muted)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:9px 2px 10px;font-size:10px;color:var(--muted)}nav button.active{color:var(--ink);font-weight:700}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d7dae0;border-radius:12px;font-size:16px;background:#fff;color:var(--ink)}textarea{min-height:78px;resize:vertical}
+label{display:block;font-size:12px;color:var(--muted);margin:11px 0 5px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.wrap{flex-wrap:wrap}
+button.primary{width:100%;padding:14px;border:0;border-radius:13px;background:var(--ink);color:#fff;font-size:16px;font-weight:700}
+button.secondary{padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink)}button.mini{padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:12px}
+button.danger{color:var(--bad);background:none;border:0;padding:7px}.entry{padding:13px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}
+.pill{font-size:11px;background:var(--soft);padding:4px 8px;border-radius:20px;display:inline-block}.good{color:var(--good)}.bad{color:var(--bad)}.hidden{display:none!important}
+.notice{padding:11px 12px;border-radius:12px;background:var(--soft);font-size:13px}.tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px}.tabs button{white-space:nowrap}
+.bar{height:8px;background:#edf0f2;border-radius:8px;overflow:hidden;margin-top:7px}.fill{height:100%;background:var(--ink);border-radius:8px}.fill.over{background:var(--bad)}
+.auth{max-width:470px;margin:34px auto}.section-title{font-size:19px;margin:4px 0 10px}.amount{font-weight:750}.right{text-align:right}
+@media(max-width:380px){.metric b{font-size:19px}nav button{font-size:9px}}
+</style>
+</head>
+<body>
+<header><h1>Household Budget</h1><div class="sub" id="status">Shared household</div></header>
+<main id="app"></main>
 <nav id="nav" class="hidden">
-<button onclick="show('home')" id="n-home">🏠<br>Dashboard</button><button onclick="show('add')" id="n-add">＋<br>Add</button>
-<button onclick="show('transactions')" id="n-transactions">🧾<br>Transactions</button><button onclick="show('household')" id="n-household">👫<br>Household</button></nav>
+<button onclick="show('home')" id="n-home">🏠<br>Home</button>
+<button onclick="show('add')" id="n-add">＋<br>Add</button>
+<button onclick="show('transactions')" id="n-transactions">🧾<br>Activity</button>
+<button onclick="show('budget')" id="n-budget">🎯<br>Budget</button>
+<button onclick="show('more')" id="n-more">•••<br>More</button>
+</nav>
 <script>
-const SUPABASE_URL="https://xyuuyizlrvyxshmfthiv.supabase.co",SUPABASE_KEY="sb_publishable_7mAq3otQ143epuIwkexH0Q__aK_A92-";
-let sb=null,profile=null,household=null,currentPage="home";
-const cats=["Mortgage","Groceries","Restaurants","Utilities","Gas","Entertainment","Travel","Shopping","Healthcare","Other"];
-function configured(){return !SUPABASE_URL.includes("PASTE_")&&!SUPABASE_KEY.includes("PASTE_")}
-function money(n){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n||0)}
-function monthKey(d){return d.slice(0,7)} function thisMonth(){return new Date().toISOString().slice(0,7)}
-function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
-async function boot(){if(!configured()){loginScreen("Connect the included prototype to Supabase first. See README.txt and database.sql.");return}
-sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);const {data:{session}}=await sb.auth.getSession();
-sb.auth.onAuthStateChange((_e,s)=>s?loadUser():loginScreen());if(session)loadUser();else loginScreen()}
-function loginScreen(msg=""){document.getElementById("nav").classList.add("hidden");document.getElementById("app").innerHTML=`<div class="card auth"><h2>Household Budget</h2>${msg?`<div class="notice">${msg}</div>`:""}
-<label>Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters">
-<br><br><button class="primary" onclick="signIn()">Sign In</button><br><br><button class="secondary" onclick="signUp()">Create Account</button>
-<p class="small">Each spouse has a separate login, while both accounts share the same household.</p></div>`}
-async function signIn(){const {error}=await sb.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)alert(error.message)}
-async function signUp(){if(password.value.length<6)return alert("Password must be at least 6 characters.");const {error}=await sb.auth.signUp({email:email.value.trim(),password:password.value});if(error)alert(error.message);else alert("Account created. Check your email if confirmation is enabled.")}
-async function loadUser(){const {data:{user}}=await sb.auth.getUser();const {data:p,error}=await sb.from("profiles").select("*").eq("id",user.id).single();if(error)return loginScreen("Account exists, but its household profile has not been created yet.");profile=p;
-const {data:h}=await sb.from("households").select("*").eq("id",p.household_id).single();household=h;document.getElementById("status").textContent=`${h.name} · ${p.display_name}`;
-document.getElementById("nav").classList.remove("hidden");show("home");subscribe()}
-async function show(page){currentPage=page;document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));document.getElementById("n-"+page).classList.add("active");
-if(page==="home")await home();if(page==="add")add();if(page==="transactions")await transactions();if(page==="household")await householdPage()}
-async function home(){const {data:ex,error}=await sb.from("expenses").select("*").eq("household_id",household.id).eq("month_key",thisMonth()).order("expense_date",{ascending:false});if(error)return fail(error);
-const total=(ex||[]).reduce((a,x)=>a+Number(x.amount),0),me=(ex||[]).filter(x=>x.person==="Me").reduce((a,x)=>a+Number(x.amount),0),wife=(ex||[]).filter(x=>x.person==="Wife").reduce((a,x)=>a+Number(x.amount),0);
-let by={};(ex||[]).forEach(x=>by[x.category]=(by[x.category]||0)+Number(x.amount));const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="expense"><div class="row"><span>${esc(c)}</span><b>${money(v)}</b></div></div>`).join("")||'<div class="small">No expenses this month.</div>';
-document.getElementById("app").innerHTML=`<div class="grid"><div class="card metric"><span>Combined</span><b>${money(total)}</b></div><div class="card metric"><span>Transactions</span><b>${(ex||[]).length}</b></div></div>
-<div class="grid"><div class="card metric"><span>Me</span><b>${money(me)}</b></div><div class="card metric"><span>Wife</span><b>${money(wife)}</b></div></div>
-<div class="card"><div class="row"><h2 style="margin:0">Quick add</h2><button class="pill" onclick="show('add')">＋ Expense</button></div></div>
-<div class="card"><h2>Spending by category</h2>${rows}</div>`}
-function add(){const today=new Date().toISOString().slice(0,10);document.getElementById("app").innerHTML=`<div class="card"><h2 style="margin-top:0">Add Expense</h2>
-<label>Amount</label><input id="amt" inputmode="decimal" placeholder="$0.00"><label>Merchant / What did you buy?</label><input id="merchant" placeholder="e.g. Costco">
-<label>Category</label><select id="cat">${cats.map(c=>`<option>${c}</option>`).join("")}</select><label>Who paid?</label><select id="person"><option>Me</option><option>Wife</option></select>
-<label>Date</label><input id="date" type="date" value="${today}"><label>Notes</label><input id="notes" placeholder=""><br><br><button class="primary" onclick="addExpense()">Add Expense</button></div>`}
-async function addExpense(){const amount=parseFloat(amt.value.replace(/[$,]/g,""));if(!amount||amount<=0)return alert("Enter an amount.");const date=document.getElementById("date").value;
-const row={household_id:household.id,entered_by:profile.id,amount,merchant:merchant.value||"Purchase",category:cat.value,person:person.value,expense_date:date,month_key:monthKey(date),notes:notes.value||null};
-const {error}=await sb.from("expenses").insert(row);if(error)alert(error.message);else show("transactions")}
-async function transactions(){const {data:ex,error}=await sb.from("expenses").select("*").eq("household_id",household.id).order("expense_date",{ascending:false}).order("created_at",{ascending:false});if(error)return fail(error);
-const rows=(ex||[]).map(x=>`<div class="expense"><div class="row"><div><b>${esc(x.merchant)}</b><div class="small">${x.expense_date} · ${esc(x.category)} · <b>${esc(x.person)}</b></div></div><b>${money(x.amount)}</b></div>${x.notes?`<div class="small">${esc(x.notes)}</div>`:""}<div style="text-align:right"><button class="danger" onclick="del('${x.id}')">Delete</button></div></div>`).join("")||'<div class="small">No transactions yet.</div>';
-document.getElementById("app").innerHTML=`<div class="card"><h2 style="margin-top:0">Shared Transactions</h2><div class="notice">Both phones see the same transactions. The person field identifies who paid.</div>${rows}</div>`}
-async function del(id){if(!confirm("Delete this expense?"))return;const {error}=await sb.from("expenses").delete().eq("id",id);if(error)alert(error.message);else transactions()}
-async function householdPage(){const {data:m,error}=await sb.from("profiles").select("display_name,email").eq("household_id",household.id);if(error)return fail(error);
-document.getElementById("app").innerHTML=`<div class="card"><h2 style="margin-top:0">${esc(household.name)}</h2><p class="small">Household members</p>${(m||[]).map(x=>`<div class="expense"><b>${esc(x.display_name)}</b><div class="small">${esc(x.email||"")}</div></div>`).join("")}<br><button class="primary" onclick="signOut()">Sign Out</button></div>`}
-async function signOut(){await sb.auth.signOut()} function fail(e){document.getElementById("app").innerHTML=`<div class="card">${esc(e.message||e)}</div>`}
-function subscribe(){sb.channel("shared-expenses").on("postgres_changes",{event:"*",schema:"public",table:"expenses",filter:`household_id=eq.${household.id}`},()=>{if(currentPage==="home")home();if(currentPage==="transactions")transactions()}).subscribe()}
+const CFG=window.HB_CONFIG||{};
+const SUPABASE_URL=CFG.SUPABASE_URL||"", SUPABASE_KEY=CFG.SUPABASE_KEY||"";
+const cats=["Mortgage","Groceries","Restaurants","Utilities","Gas","Entertainment","Travel","Shopping","Healthcare","Insurance","Subscriptions","Education","Other"];
+let sb=null,profile=null,household=null,members=[],currentPage='home',editingExpense=null,editingIncome=null,realtimeChannel=null;
+const el=id=>document.getElementById(id), val=id=>el(id)?.value??'';
+function configured(){return SUPABASE_URL && SUPABASE_KEY && !SUPABASE_URL.includes('PASTE_') && !SUPABASE_KEY.includes('PASTE_')}
+function money(n){return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0)}
+function thisMonth(){return new Date().toISOString().slice(0,7)}
+function monthName(k){const [y,m]=k.split('-');return new Date(Number(y),Number(m)-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}
+function today(){return new Date().toISOString().slice(0,10)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':'&quot;',"'":"&#039;"}[m]))}
+function personName(id,legacy=''){return members.find(m=>m.id===id)?.display_name || legacy || 'Unassigned'}
+function memberOptions(selected){return members.map(m=>`<option value="${m.id}" ${m.id===selected?'selected':''}>${esc(m.display_name)}</option>`).join('')}
+function catOptions(selected){return cats.map(c=>`<option ${c===selected?'selected':''}>${c}</option>`).join('')}
+function fail(e){console.error(e);el('app').innerHTML=`<div class="card"><b>Something went wrong.</b><div class="small" style="margin-top:6px">${esc(e?.message||String(e))}</div></div>`}
+async function boot(){
+ if(!configured()){loginScreen('V2.2 needs the same Supabase Project URL and Publishable Key from V2.1. Put them in config.js first.');return}
+ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const {data:{session}}=await sb.auth.getSession();
+ sb.auth.onAuthStateChange((_e,s)=>{if(s) loadUser(); else loginScreen()});
+ if(session) await loadUser(); else loginScreen();
+ if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+function loginScreen(msg=''){
+ el('nav').classList.add('hidden');el('status').textContent='Shared household';
+ el('app').innerHTML=`<div class="card auth"><h2>Sign in</h2>${msg?`<div class="notice">${esc(msg)}</div>`:''}
+ <label>Email</label><input id="login_email" type="email" autocomplete="email"><label>Password</label><input id="login_password" type="password" autocomplete="current-password">
+ <br><br><button class="primary" onclick="signIn()">Sign In</button></div>`;
+}
+async function signIn(){const {error}=await sb.auth.signInWithPassword({email:val('login_email').trim(),password:val('login_password')});if(error)alert(error.message)}
+async function signOut(){if(realtimeChannel) await sb.removeChannel(realtimeChannel);await sb.auth.signOut()}
+async function loadUser(){
+ const {data:{user},error:uerr}=await sb.auth.getUser();if(uerr)return fail(uerr);
+ const {data:p,error}=await sb.from('profiles').select('*').eq('id',user.id).single();if(error)return loginScreen('Your login works, but the household profile could not be loaded. Make sure the V2.2 SQL upgrade was run.');
+ profile=p;
+ const {data:h,error:herr}=await sb.from('households').select('*').eq('id',p.household_id).single();if(herr)return fail(herr);household=h;
+ await loadMembers();el('status').textContent=`${household.name} · ${profile.display_name}`;el('nav').classList.remove('hidden');subscribe();show('home');
+}
+async function loadMembers(){const {data,error}=await sb.from('profiles').select('id,display_name,email').eq('household_id',profile.household_id).order('display_name');if(error)throw error;members=data||[]}
+async function show(page){currentPage=page;document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));el('n-'+page)?.classList.add('active');
+ if(page==='home')await home(); else if(page==='add')addHub(); else if(page==='transactions')await transactions(); else if(page==='budget')await budget(); else if(page==='more')more();}
+async function monthData(month=thisMonth()){
+ const [ex,inc,bud]=await Promise.all([
+  sb.from('expenses').select('*').eq('household_id',household.id).eq('month_key',month).order('expense_date',{ascending:false}),
+  sb.from('income').select('*').eq('household_id',household.id).eq('month_key',month).order('income_date',{ascending:false}),
+  sb.from('budgets').select('*').eq('household_id',household.id).eq('month_key',month)
+ ]);
+ if(ex.error)throw ex.error;if(inc.error)throw inc.error;if(bud.error)throw bud.error;return {expenses:ex.data||[],income:inc.data||[],budgets:bud.data||[]};
+}
+async function home(){try{const d=await monthData(), spent=d.expenses.reduce((a,x)=>a+Number(x.amount),0), income=d.income.reduce((a,x)=>a+Number(x.amount),0), budgetTotal=d.budgets.reduce((a,x)=>a+Number(x.amount),0), remaining=income-spent;
+ let per={};d.expenses.forEach(x=>{const n=personName(x.paid_by_profile_id,x.person);per[n]=(per[n]||0)+Number(x.amount)});
+ let by={};d.expenses.forEach(x=>by[x.category]=(by[x.category]||0)+Number(x.amount));
+ const people=Object.entries(per).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="entry row"><span>${esc(n)}</span><b>${money(v)}</b></div>`).join('')||'<div class="small">No spending yet.</div>';
+ const category=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>`<div class="entry row"><span>${esc(n)}</span><b>${money(v)}</b></div>`).join('')||'<div class="small">No category totals yet.</div>';
+ el('app').innerHTML=`<div class="grid2"><div class="card metric"><span>Income · ${monthName(thisMonth())}</span><b>${money(income)}</b></div><div class="card metric"><span>Spent</span><b>${money(spent)}</b></div></div>
+ <div class="grid2"><div class="card metric"><span>Cash flow remaining</span><b class="${remaining<0?'bad':'good'}">${money(remaining)}</b></div><div class="card metric"><span>Budget target</span><b>${budgetTotal?money(budgetTotal):'Not set'}</b></div></div>
+ <div class="card"><div class="row"><h2 class="section-title">Quick add</h2><button class="secondary" onclick="show('add')">＋ Add item</button></div></div>
+ <div class="card"><h2 class="section-title">Spending by person</h2>${people}</div><div class="card"><h2 class="section-title">Top categories</h2>${category}</div>`;
+ }catch(e){fail(e)}}
+function addHub(){el('app').innerHTML=`<div class="card"><h2 class="section-title">Add to household</h2><div class="grid2"><button class="primary" onclick="expenseForm()">Expense</button><button class="primary" onclick="incomeForm()">Income</button></div>
+ <br><button class="secondary" style="width:100%" onclick="recurringForm()">Create recurring item</button></div>`}
+function expenseForm(x=null){editingExpense=x;const payer=x?.paid_by_profile_id||profile.id, date=x?.expense_date||today();el('app').innerHTML=`<div class="card"><h2 class="section-title">${x?'Edit':'Add'} Expense</h2>
+<label>Amount</label><input id="e_amount" inputmode="decimal" value="${x?esc(x.amount):''}" placeholder="$0.00"><label>Merchant / item</label><input id="e_merchant" value="${esc(x?.merchant||'')}" placeholder="e.g. Costco">
+<label>Category</label><select id="e_category">${catOptions(x?.category||'Groceries')}</select><label>Who paid?</label><select id="e_payer">${memberOptions(payer)}</select>
+<label>Date</label><input id="e_date" type="date" value="${date}"><label>Notes</label><textarea id="e_notes">${esc(x?.notes||'')}</textarea><br><button class="primary" onclick="saveExpense()">${x?'Save Changes':'Add Expense'}</button></div>`}
+async function saveExpense(){const amount=parseFloat(val('e_amount').replace(/[$,]/g,''));if(!amount||amount<=0)return alert('Enter an amount.');const date=val('e_date');const payload={household_id:household.id,amount,merchant:val('e_merchant').trim()||'Purchase',category:val('e_category'),paid_by_profile_id:val('e_payer'),person:personName(val('e_payer')),expense_date:date,month_key:date.slice(0,7),notes:val('e_notes').trim()||null};
+ let r;if(editingExpense) r=await sb.from('expenses').update(payload).eq('id',editingExpense.id);else r=await sb.from('expenses').insert({...payload,entered_by:profile.id});if(r.error)return alert(r.error.message);editingExpense=null;show('transactions')}
+function incomeForm(x=null){editingIncome=x;const receiver=x?.received_by_profile_id||profile.id,date=x?.income_date||today();el('app').innerHTML=`<div class="card"><h2 class="section-title">${x?'Edit':'Add'} Income</h2>
+<label>Amount</label><input id="i_amount" inputmode="decimal" value="${x?esc(x.amount):''}" placeholder="$0.00"><label>Source</label><input id="i_source" value="${esc(x?.source||'')}" placeholder="e.g. Paycheck, pension">
+<label>Received by</label><select id="i_receiver">${memberOptions(receiver)}</select><label>Date</label><input id="i_date" type="date" value="${date}"><label>Notes</label><textarea id="i_notes">${esc(x?.notes||'')}</textarea><br><button class="primary" onclick="saveIncome()">${x?'Save Changes':'Add Income'}</button></div>`}
+async function saveIncome(){const amount=parseFloat(val('i_amount').replace(/[$,]/g,''));if(!amount||amount<=0)return alert('Enter an amount.');const date=val('i_date');const payload={household_id:household.id,amount,source:val('i_source').trim()||'Income',received_by_profile_id:val('i_receiver'),income_date:date,month_key:date.slice(0,7),notes:val('i_notes').trim()||null};let r;if(editingIncome)r=await sb.from('income').update(payload).eq('id',editingIncome.id);else r=await sb.from('income').insert({...payload,entered_by:profile.id});if(r.error)return alert(r.error.message);editingIncome=null;show('transactions')}
+async function transactions(){try{const month=val('tx_month')||thisMonth();const d=await monthData(month);const expenseRows=d.expenses.map(x=>`<div class="entry"><div class="row"><div><b>${esc(x.merchant)}</b><div class="small">${x.expense_date} · ${esc(x.category)} · ${esc(personName(x.paid_by_profile_id,x.person))}</div></div><div class="right"><b>${money(x.amount)}</b></div></div>${x.notes?`<div class="tiny">${esc(x.notes)}</div>`:''}<div class="right"><button class="mini" onclick='editExpenseById(${JSON.stringify(x.id)})'>Edit</button> <button class="danger" onclick='deleteExpense(${JSON.stringify(x.id)})'>Delete</button></div></div>`).join('')||'<div class="small">No expenses.</div>';
+ const incomeRows=d.income.map(x=>`<div class="entry"><div class="row"><div><b>${esc(x.source)}</b><div class="small">${x.income_date} · ${esc(personName(x.received_by_profile_id))}</div></div><div class="right"><b class="good">+${money(x.amount)}</b></div></div>${x.notes?`<div class="tiny">${esc(x.notes)}</div>`:''}<div class="right"><button class="mini" onclick='editIncomeById(${JSON.stringify(x.id)})'>Edit</button> <button class="danger" onclick='deleteIncome(${JSON.stringify(x.id)})'>Delete</button></div></div>`).join('')||'<div class="small">No income.</div>';
+ el('app').innerHTML=`<div class="card"><div class="row wrap"><h2 class="section-title">Monthly activity</h2><input id="tx_month" type="month" value="${month}" style="width:auto" onchange="transactions()"></div><div class="tabs"><button class="secondary" onclick="togglePane('expensesPane')">Expenses</button><button class="secondary" onclick="togglePane('incomePane')">Income</button></div><div id="expensesPane"><h3>Expenses</h3>${expenseRows}</div><div id="incomePane"><h3>Income</h3>${incomeRows}</div></div>`;
+ }catch(e){fail(e)}}
+function togglePane(id){const other=id==='expensesPane'?'incomePane':'expensesPane';el(id).classList.remove('hidden');el(other).classList.add('hidden')}
+async function editExpenseById(id){const {data,error}=await sb.from('expenses').select('*').eq('id',id).single();if(error)return alert(error.message);expenseForm(data)}
+async function editIncomeById(id){const {data,error}=await sb.from('income').select('*').eq('id',id).single();if(error)return alert(error.message);incomeForm(data)}
+async function deleteExpense(id){if(!confirm('Delete this expense?'))return;const {error}=await sb.from('expenses').delete().eq('id',id);if(error)alert(error.message);else transactions()}
+async function deleteIncome(id){if(!confirm('Delete this income item?'))return;const {error}=await sb.from('income').delete().eq('id',id);if(error)alert(error.message);else transactions()}
+async function budget(){try{const month=val('budget_month')||thisMonth(),d=await monthData(month), bmap=Object.fromEntries(d.budgets.map(x=>[x.category,Number(x.amount)]));let spend={};d.expenses.forEach(x=>spend[x.category]=(spend[x.category]||0)+Number(x.amount));
+ const rows=cats.map(c=>{const b=bmap[c]||0,s=spend[c]||0,p=b?Math.min(100,s/b*100):0;return `<div class="entry"><div class="row"><b>${c}</b><span>${money(s)} / ${b?money(b):'not set'}</span></div><input id="bud_${c.replace(/\W/g,'_')}" type="number" step="1" value="${b||''}" placeholder="Monthly target"><div class="bar"><div class="fill ${b&&s>b?'over':''}" style="width:${p}%"></div></div></div>`}).join('');
+ el('app').innerHTML=`<div class="card"><div class="row wrap"><h2 class="section-title">Monthly budget</h2><input id="budget_month" type="month" value="${month}" style="width:auto" onchange="budget()"></div>${rows}<br><button class="primary" onclick="saveBudgets('${month}')">Save Budget</button></div>`;
+ }catch(e){fail(e)}}
+async function saveBudgets(month){const rows=cats.map(c=>({household_id:household.id,month_key:month,category:c,amount:Number(val('bud_'+c.replace(/\W/g,'_')))||0,updated_by:profile.id}));const {error}=await sb.from('budgets').upsert(rows,{onConflict:'household_id,month_key,category'});if(error)return alert(error.message);alert('Budget saved.');budget()}
+function more(){el('app').innerHTML=`<div class="card"><h2 class="section-title">More</h2><div class="entry row"><span>Recurring items</span><button class="secondary" onclick="recurringList()">Open</button></div><div class="entry row"><span>Reports</span><button class="secondary" onclick="reports()">Open</button></div><div class="entry row"><span>Activity history</span><button class="secondary" onclick="activityHistory()">Open</button></div><div class="entry row"><span>Household & names</span><button class="secondary" onclick="householdPage()">Open</button></div></div>`}
+function recurringForm(x=null){const type=x?.item_type||'expense',p=x?.profile_id||profile.id;el('app').innerHTML=`<div class="card"><h2 class="section-title">${x?'Edit':'New'} Recurring Item</h2><label>Type</label><select id="r_type"><option value="expense" ${type==='expense'?'selected':''}>Expense</option><option value="income" ${type==='income'?'selected':''}>Income</option></select><label>Name</label><input id="r_name" value="${esc(x?.name||'')}" placeholder="Mortgage, paycheck, subscription"><label>Amount</label><input id="r_amount" inputmode="decimal" value="${x?esc(x.amount):''}"><label>Category (expenses)</label><select id="r_category">${catOptions(x?.category||'Other')}</select><label>Person</label><select id="r_profile">${memberOptions(p)}</select><label>Day of month</label><input id="r_day" type="number" min="1" max="31" value="${x?.day_of_month||1}"><label>Notes</label><textarea id="r_notes">${esc(x?.notes||'')}</textarea><br><button class="primary" onclick="saveRecurring('${x?.id||''}')">Save Recurring Item</button></div>`}
+async function saveRecurring(id){const amount=parseFloat(val('r_amount').replace(/[$,]/g,''));if(!amount||amount<=0)return alert('Enter an amount.');const payload={household_id:household.id,item_type:val('r_type'),name:val('r_name').trim()||'Recurring item',amount,category:val('r_category'),profile_id:val('r_profile'),day_of_month:Math.max(1,Math.min(31,Number(val('r_day'))||1)),notes:val('r_notes').trim()||null,active:true};let r;if(id)r=await sb.from('recurring_items').update(payload).eq('id',id);else r=await sb.from('recurring_items').insert({...payload,created_by:profile.id});if(r.error)return alert(r.error.message);recurringList()}
+async function recurringList(){const {data,error}=await sb.from('recurring_items').select('*').eq('household_id',household.id).order('day_of_month');if(error)return fail(error);const rows=(data||[]).map(x=>`<div class="entry"><div class="row"><div><b>${esc(x.name)}</b><div class="small">${x.item_type==='expense'?esc(x.category):'Income'} · day ${x.day_of_month} · ${esc(personName(x.profile_id))}</div></div><b>${money(x.amount)}</b></div><div class="right"><button class="mini" onclick='postRecurring(${JSON.stringify(x.id)})'>Post now</button> <button class="mini" onclick='editRecurring(${JSON.stringify(x.id)})'>Edit</button> <button class="danger" onclick='deleteRecurring(${JSON.stringify(x.id)})'>Delete</button></div></div>`).join('')||'<div class="small">No recurring items yet.</div>';el('app').innerHTML=`<div class="card"><div class="row"><h2 class="section-title">Recurring items</h2><button class="secondary" onclick="recurringForm()">＋ New</button></div><div class="notice">Recurring items are templates in V2.2. Tap <b>Post now</b> when the charge or income occurs.</div>${rows}</div>`}
+async function editRecurring(id){const {data,error}=await sb.from('recurring_items').select('*').eq('id',id).single();if(error)return alert(error.message);recurringForm(data)}
+async function deleteRecurring(id){if(!confirm('Delete this recurring item?'))return;const {error}=await sb.from('recurring_items').delete().eq('id',id);if(error)alert(error.message);else recurringList()}
+async function postRecurring(id){const {data:x,error}=await sb.from('recurring_items').select('*').eq('id',id).single();if(error)return alert(error.message);const d=today();let r;if(x.item_type==='expense')r=await sb.from('expenses').insert({household_id:household.id,entered_by:profile.id,paid_by_profile_id:x.profile_id,person:personName(x.profile_id),amount:x.amount,merchant:x.name,category:x.category||'Other',expense_date:d,month_key:d.slice(0,7),notes:x.notes});else r=await sb.from('income').insert({household_id:household.id,entered_by:profile.id,received_by_profile_id:x.profile_id,amount:x.amount,source:x.name,income_date:d,month_key:d.slice(0,7),notes:x.notes});if(r.error)return alert(r.error.message);alert('Posted to today.');recurringList()}
+async function reports(){try{const month=val('report_month')||thisMonth(),d=await monthData(month),spent=d.expenses.reduce((a,x)=>a+Number(x.amount),0),inc=d.income.reduce((a,x)=>a+Number(x.amount),0);let by={},per={};d.expenses.forEach(x=>{by[x.category]=(by[x.category]||0)+Number(x.amount);const n=personName(x.paid_by_profile_id,x.person);per[n]=(per[n]||0)+Number(x.amount)});const catsHtml=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="entry row"><span>${esc(n)}</span><b>${money(v)}</b></div>`).join('')||'<div class="small">No spending.</div>';const perHtml=Object.entries(per).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="entry row"><span>${esc(n)}</span><b>${money(v)}</b></div>`).join('')||'<div class="small">No spending.</div>';el('app').innerHTML=`<div class="card"><div class="row wrap"><h2 class="section-title">Report</h2><input id="report_month" type="month" value="${month}" style="width:auto" onchange="reports()"></div><div class="grid2"><div class="metric"><span>Income</span><b>${money(inc)}</b></div><div class="metric"><span>Spent</span><b>${money(spent)}</b></div></div><div class="entry row"><span>Net cash flow</span><b class="${inc-spent<0?'bad':'good'}">${money(inc-spent)}</b></div><h3>By category</h3>${catsHtml}<h3>By person</h3>${perHtml}</div>`}catch(e){fail(e)}}
+async function activityHistory(){const {data,error}=await sb.from('activity_log').select('*').eq('household_id',household.id).order('created_at',{ascending:false}).limit(100);if(error)return fail(error);const rows=(data||[]).map(x=>`<div class="entry"><div class="row"><b>${esc(x.action)} ${esc(x.entity_type)}</b><span class="tiny">${new Date(x.created_at).toLocaleString()}</span></div><div class="small">${esc(personName(x.actor_id,'Household member'))}${x.summary?' · '+esc(x.summary):''}</div></div>`).join('')||'<div class="small">No activity recorded yet.</div>';el('app').innerHTML=`<div class="card"><h2 class="section-title">Activity history</h2>${rows}</div>`}
+async function householdPage(){await loadMembers();const rows=members.map(m=>`<div class="entry"><b>${esc(m.display_name)}</b><div class="small">${esc(m.email||'')}</div></div>`).join('');el('app').innerHTML=`<div class="card"><h2 class="section-title">${esc(household.name)}</h2>${rows}<h3>Your display name</h3><input id="my_name" value="${esc(profile.display_name)}"><br><br><button class="primary" onclick="saveMyName()">Save My Name</button><br><br><button class="secondary" style="width:100%" onclick="signOut()">Sign Out</button></div>`}
+async function saveMyName(){const name=val('my_name').trim();if(!name)return alert('Enter a name.');const {error}=await sb.from('profiles').update({display_name:name}).eq('id',profile.id);if(error)return alert(error.message);profile.display_name=name;await loadMembers();el('status').textContent=`${household.name} · ${name}`;alert('Name updated.');householdPage()}
+function subscribe(){if(realtimeChannel)sb.removeChannel(realtimeChannel);realtimeChannel=sb.channel('hb-v2-2').on('postgres_changes',{event:'*',schema:'public',table:'expenses'},refreshIfRelevant).on('postgres_changes',{event:'*',schema:'public',table:'income'},refreshIfRelevant).on('postgres_changes',{event:'*',schema:'public',table:'budgets'},refreshIfRelevant).on('postgres_changes',{event:'*',schema:'public',table:'recurring_items'},refreshIfRelevant).subscribe()}
+function refreshIfRelevant(){if(currentPage==='home')home();else if(currentPage==='transactions')transactions();else if(currentPage==='budget')budget()}
 boot();
-</script></body></html>
+</script>
+</body></html>

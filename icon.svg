@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#17202a"/>
+  <path d="M102 238 256 112l154 126v154a28 28 0 0 1-28 28H130a28 28 0 0 1-28-28Z" fill="#fff"/>
+  <path d="M198 420V288h116v132" fill="#dfe6e9"/>
+  <circle cx="256" cy="235" r="62" fill="#17202a"/>
+  <text x="256" y="260" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-size="80" font-weight="700" text-anchor="middle" fill="#fff">$</text>
+</svg>
